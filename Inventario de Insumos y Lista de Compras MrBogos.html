@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario v2 — Mr. Bogos</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #f5f2ec;
+  --surface:  #ffffff;
+  --surface2: #eeeae2;
+  --border:   #d8d2c6;
+  --text:     #1a1814;
+  --muted:    #8a857a;
+  --accent:   #1a1814;
+
+  --ok:       #2a7a44;
+  --ok-bg:    #e8f5ec;
+  --ok-border:#b4dfc2;
+  --warn:     #b45309;
+  --warn-bg:  #fef3e2;
+  --warn-border:#f9c46b;
+  --crit:     #c0392b;
+  --crit-bg:  #fdecea;
+  --crit-border:#f5a49d;
+  --empty:    #9e9890;
+  --empty-bg: #f0ede8;
+
+  --r: 5px;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Bebas Neue', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+
+/* ── HEADER */
+header {
+  background: var(--accent);
+  color: #f5f2ec;
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.brand {
+  font-family: var(--display);
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: #f5f2ec;
+  white-space: nowrap;
+}
+.brand sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  opacity: .5;
+  margin-left: 6px;
+  letter-spacing: 1px;
+  vertical-align: middle;
+}
+.header-right {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+input[type="text"] {
+  background: rgba(255,255,255,.1);
+  border: 1px solid rgba(255,255,255,.2);
+  color: #f5f2ec;
+  border-radius: var(--r);
+  padding: 7px 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  width: 200px;
+  transition: border-color .2s;
+}
+input[type="text"]::placeholder { color: rgba(245,242,236,.4); }
+input[type="text"]:focus { border-color: rgba(255,255,255,.5); }
+
+.btn {
+  border-radius: var(--r);
+  padding: 7px 14px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn-ghost { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #f5f2ec; }
+.btn-ghost:hover { background: rgba(255,255,255,.2); }
+.btn-white { background: #f5f2ec; color: var(--accent); }
+.btn-white:hover { background: #e8e4db; }
+.btn-warn  { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+.btn-warn:hover  { background: #fce8c5; }
+.btn-crit  { background: var(--crit-bg); border-color: var(--crit-border); color: var(--crit); }
+
+/* ── STATS STRIP */
+.stats {
+  display: flex;
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.stat {
+  flex: 1;
+  background: var(--surface);
+  padding: 12px 20px;
+  text-align: center;
+}
+.stat-n { font-family: var(--display); font-size: 32px; line-height: 1; }
+.stat-l { font-family: var(--mono); font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-top: 2px; }
+.stat-n.c { color: var(--crit); }
+.stat-n.w { color: var(--warn); }
+.stat-n.g { color: var(--ok); }
+.stat-n.e { color: var(--empty); }
+
+/* ── FILTERS */
+.toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 14px 28px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all .15s;
+}
+.chip:hover { border-color: var(--accent); color: var(--text); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #f5f2ec; font-weight: 700; }
+
+/* ── EXPORT BAR */
+.export-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 28px;
+  background: var(--warn-bg);
+  border-bottom: 2px solid var(--warn-border);
+  flex-wrap: wrap;
+}
+.export-bar-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--warn);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.export-bar-count {
+  font-family: var(--display);
+  font-size: 22px;
+  color: var(--crit);
+  line-height: 1;
+}
+.export-bar span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* ── MAIN */
+main { padding: 24px 28px; }
+
+/* ── SUPPLIER GROUP */
+.sg { margin-bottom: 20px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+
+.sg-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  background: var(--surface2);
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+  transition: background .1s;
+}
+.sg-head:hover { background: #e5e0d8; }
+.sg-emoji { font-size: 15px; }
+.sg-name { font-size: 13px; font-weight: 700; letter-spacing: .3px; flex: 1; }
+.sg-meta { display: flex; gap: 10px; align-items: center; }
+.badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.badge-crit { background: var(--crit-bg); color: var(--crit); border: 1px solid var(--crit-border); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+.sg-chevron { font-size: 11px; color: var(--muted); transition: transform .2s; }
+.sg.closed .sg-chevron { transform: rotate(-90deg); }
+.sg.closed .sg-body { display: none; }
+
+/* ── CATEGORY ROW */
+.cat-label {
+  padding: 5px 18px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  background: #faf8f4;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── PRODUCT ROW */
+.prow {
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background .1s;
+  animation: fadeIn .18s ease;
+}
+.prow:last-child { border-bottom: none; }
+.prow:hover { background: #faf8f4; }
+
+@keyframes fadeIn { from { opacity:0; transform: translateY(-3px); } to { opacity:1; transform: translateY(0); } }
+
+.prow.hl-crit { border-left: 3px solid var(--crit); background: var(--crit-bg); }
+.prow.hl-warn { border-left: 3px solid var(--warn); background: var(--warn-bg); }
+.prow.hl-ok   { border-left: 3px solid var(--ok);   background: var(--ok-bg);   }
+.prow.hl-empty{ border-left: 3px solid #ccc; }
+
+/* status dot */
+.dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  transition: background .3s;
+}
+.d-ok    { background: var(--ok);   box-shadow: 0 0 0 3px var(--ok-bg);   }
+.d-warn  { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
+.d-crit  { background: var(--crit); box-shadow: 0 0 0 3px var(--crit-bg); animation: blink 1.4s infinite; }
+.d-empty { background: #ccc; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.pname {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pname-input {
+  background: var(--surface2);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  padding: 2px 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  width: 100%;
+}
+
+/* threshold section */
+.thresh-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.thresh-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.thresh-lbl {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .3px;
+  width: 28px;
+  text-align: right;
+}
+.thresh-input {
+  width: 42px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+  text-align: center;
+  outline: none;
+  transition: border-color .15s;
+}
+.thresh-input:focus { border-color: var(--accent); }
+.thresh-input.t-crit:focus { border-color: var(--crit); }
+.thresh-input.t-warn:focus { border-color: var(--warn); }
+
+/* qty section */
+.qty-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.qbtn {
+  width: 26px; height: 26px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  border-radius: 4px;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .1s;
+  color: var(--text);
+  line-height: 1;
+}
+.qbtn:hover { background: var(--border); }
+.qinput {
+  width: 48px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: center;
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.qinput:focus { border-color: var(--accent); }
+.usel {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  outline: none;
+  cursor: pointer;
+  width: 44px;
+}
+.del-btn {
+  width: 24px; height: 24px;
+  border: none; background: transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.del-btn:hover { background: var(--crit-bg); color: var(--crit); }
+
+/* ── MODAL */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,24,20,.6);
+  z-index: 200;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 30px;
+  width: 400px; max-width: 95vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,.15);
+}
+.modal h3 { font-family: var(--display); font-size: 22px; letter-spacing: 1px; margin-bottom: 20px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.field input, .field select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.modal-row { display: flex; gap: 10px; }
+.modal-row .field { flex: 1; }
+.modal-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+.btn-sm {
+  padding: 8px 16px;
+  border-radius: var(--r);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  transition: all .15s;
+}
+.btn-sm:hover { background: var(--border); }
+.btn-sm.primary { background: var(--accent); border-color: var(--accent); color: #f5f2ec; }
+.btn-sm.primary:hover { background: #333; }
+
+/* ── CSV PREVIEW MODAL */
+.csv-preview {
+  max-height: 55vh;
+  overflow-y: auto;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px;
+  margin: 14px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.csv-row-crit { color: var(--crit); }
+.csv-row-warn { color: var(--warn); }
+.csv-sup-head { color: var(--muted); font-weight: 700; margin-top: 8px; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+
+/* ── TOAST */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px);
+  background: var(--accent); color: #f5f2ec;
+  padding: 9px 20px;
+  border-radius: 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  z-index: 400;
+  opacity: 0;
+  transition: all .25s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* empty state */
+.empty { text-align: center; padding: 50px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">MR. BOGOS <sub>INVENTARIO v2</sub></div>
+  <div class="header-right">
+    <input type="text" id="search" placeholder="⌕  Buscar..." oninput="render()">
+    <button class="btn btn-ghost" onclick="openAdd()">+ Agregar</button>
+    <button class="btn btn-white" onclick="openCSVModal()">↓ Lista de compras</button>
+  </div>
+</header>
+
+<div class="stats" id="stats"></div>
+
+<div class="toolbar" id="toolbar">
+  <!-- chips rendered by JS -->
+</div>
+
+<div class="export-bar" id="exportBar" style="display:none">
+  <span class="export-bar-label">⚠ Productos urgentes:</span>
+  <span class="export-bar-count" id="urgCount">0</span>
+  <span>productos requieren compra</span>
+  <button class="btn btn-warn" style="margin-left:auto" onclick="openCSVModal()">↓ Exportar lista de compras</button>
+</div>
+
+<main id="main"></main>
+
+<!-- ADD MODAL -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <h3>AGREGAR PRODUCTO</h3>
+    <div class="field">
+      <label>Nombre</label>
+      <input id="nName" type="text" placeholder="Nombre del producto">
+    </div>
+    <div class="modal-row">
+      <div class="field">
+        <label>Proveedor</label>
+        <select id="nSupplier"></select>
+      </div>
+      <div class="field">
+        <label>Categoría</label>
+        <select id="nCat">
+          <option>COCINA</option>
+          <option>SALSAS Y ADEREZOS</option>
+          <option>BEBIDAS</option>
+          <option>SERVICIO</option>
+          <option>LIMPIEZA</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-row">
+      <div class="field">
+        <label>Cantidad inicial</label>
+        <input id="nQty" type="number" min="0" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Unidad</label>
+        <select id="nUnit">
+          <option>pz</option><option>kg</option><option>lt</option>
+          <option>cja</option><option>blt</option><option>pqt</option>
+          <option>lta</option><option>rll</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-row">
+      <div class="field">
+        <label>🔴 Umbral crítico (≤)</label>
+        <input id="nCrit" type="number" min="0" value="2" placeholder="2">
+      </div>
+      <div class="field">
+        <label>🟡 Umbral bajo (≤)</label>
+        <input id="nWarn" type="number" min="0" value="5" placeholder="5">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-sm" onclick="closeAdd()">Cancelar</button>
+      <button class="btn-sm primary" onclick="addProduct()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV PREVIEW MODAL -->
+<div class="overlay" id="csvOverlay">
+  <div class="modal" style="width:520px">
+    <h3>LISTA DE COMPRAS</h3>
+    <p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:10px">
+      Solo productos 🔴 críticos y 🟡 bajos — ordenados por proveedor
+    </p>
+    <div class="csv-preview" id="csvPreview"></div>
+    <div class="modal-foot">
+      <button class="btn-sm" onclick="closeCSV()">Cerrar</button>
+      <button class="btn-sm primary" onclick="downloadCSV()">↓ Descargar CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══ SUPPLIERS
+const SUPPLIERS = [
+  {id:'sams',     name:'SAMS',                emoji:'🟡'},
+  {id:'costco',   name:'COSTCO',              emoji:'🔴'},
+  {id:'abejita',  name:'ABEJITA',             emoji:'🟠'},
+  {id:'carnemart',name:'CARNEMART',            emoji:'🟢'},
+  {id:'alemana',  name:'ALEMANA',             emoji:'🟤'},
+  {id:'echeveste',name:'CARNICERÍA ECHEVESTE', emoji:'🔵'},
+  {id:'toyo',     name:'TOYO',               emoji:'🟣'},
+  {id:'central',  name:'CENTRAL DE ABASTOS',  emoji:'🟠'},
+  {id:'mercado',  name:'MERCADO',             emoji:'🟢'},
+  {id:'femsa',    name:'FEMSA',              emoji:'🔴'},
+  {id:'pulpamia', name:'PULPA MÍA',           emoji:'🟣'},
+  {id:'seiko',    name:'SEIKO',              emoji:'🔵'},
+  {id:'pantoja',  name:'HERMANOS PANTOJA',    emoji:'⚫'},
+  {id:'mercadol', name:'MERCADO LIBRE',       emoji:'⚫'},
+  {id:'noel',     name:'NOEL',               emoji:'🟡'},
+  {id:'mix1',     name:'COSTCO / SAMS',       emoji:'🟣'},
+  {id:'mix2',     name:'SAMS / CARNEMART',    emoji:'🟤'},
+  {id:'mix3',     name:'HEB / WALMART',       emoji:'🟢'},
+];
+const SUP_MAP = Object.fromEntries(SUPPLIERS.map(s=>[s.id,s]));
+
+// ═══ DEFAULT DATA — crit≤2, warn≤5
+function defaultProducts() {
+  return [
+  {id:1,  name:'Salchicha clásica',          s:'sams',     c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:2,  name:'Puré de papa instantáneo',   s:'sams',     c:'COCINA',           qty:0,unit:'cja',crit:2,warn:5},
+  {id:3,  name:'Nieve de vainilla',          s:'sams',     c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:4,  name:'Levadura',                   s:'sams',     c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:5,  name:'Catsup',                     s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:6,  name:'Lata queso cheddar 3.7kg',   s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'lta',crit:1,warn:3},
+  {id:7,  name:'Bolillo',                    s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:5,warn:10},
+  {id:8,  name:'Chipotles en lata',          s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'lta',crit:2,warn:5},
+  {id:9,  name:'Cebolla en polvo',           s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:10, name:'Pepinillos',                 s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:11, name:'Salsa inglesa',              s:'sams',     c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:12, name:'Agua mineral 2L',            s:'sams',     c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:13, name:'Bolsa de hielos 15kg',       s:'sams',     c:'BEBIDAS',          qty:0,unit:'blt',crit:1,warn:3},
+  {id:14, name:'Servilletas',                s:'sams',     c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:15, name:'Gel antibacterial',          s:'sams',     c:'SERVICIO',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:16, name:'Jarabe de chocolate',        s:'sams',     c:'SERVICIO',         qty:0,unit:'pz', crit:2,warn:5},
+  {id:17, name:'Servitoallas',               s:'sams',     c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:18, name:'Jabón líquido trastes',      s:'sams',     c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:19, name:'Fabuloso',                   s:'sams',     c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:20, name:'Cloro',                      s:'sams',     c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:21, name:'Papel de baño',              s:'sams',     c:'LIMPIEZA',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:22, name:'Salchicha de res',           s:'costco',   c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:23, name:'Queso Monterey',             s:'costco',   c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:24, name:'Queso cheddar',              s:'costco',   c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:25, name:'Papa gajo',                  s:'costco',   c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:26, name:'Sazonador de pollo',         s:'costco',   c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:27, name:'KinderDelice',               s:'costco',   c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:28, name:'Harina de trigo',            s:'costco',   c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:29, name:'Mayonesa',                   s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:30, name:'Ajo en polvo',               s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:31, name:'Pimienta',                   s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:32, name:'Knorr Suiza',                s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:33, name:'Perejil seco',               s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:34, name:'Mermelada frambuesa',        s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:35, name:'Ajo triturado picado',       s:'costco',   c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:36, name:'Agua 500ml',                 s:'costco',   c:'BEBIDAS',          qty:0,unit:'pz', crit:5,warn:12},
+  {id:37, name:'Estropajo para trastes',     s:'costco',   c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:38, name:'Desengrasante',              s:'costco',   c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:39, name:'Desinfectante',              s:'costco',   c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:40, name:'Franelas microfibra',        s:'costco',   c:'LIMPIEZA',         qty:0,unit:'pz', crit:2,warn:5},
+  {id:41, name:'Ramen',                      s:'abejita',  c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:42, name:'Chetos flaming hot',         s:'abejita',  c:'COCINA',           qty:0,unit:'blt',crit:1,warn:3},
+  {id:43, name:'Rufles',                     s:'abejita',  c:'COCINA',           qty:0,unit:'blt',crit:1,warn:3},
+  {id:44, name:'Doritos',                    s:'abejita',  c:'COCINA',           qty:0,unit:'blt',crit:1,warn:3},
+  {id:45, name:'Azúcar',                     s:'abejita',  c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:46, name:'Fécula de maíz',             s:'abejita',  c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:47, name:'Palo banderilla 20cm',       s:'abejita',  c:'COCINA',           qty:0,unit:'pqt',crit:2,warn:5},
+  {id:48, name:'Palo banderilla 25cm',       s:'abejita',  c:'COCINA',           qty:0,unit:'pqt',crit:2,warn:5},
+  {id:49, name:'Abate lenguas',              s:'abejita',  c:'COCINA',           qty:0,unit:'pqt',crit:2,warn:5},
+  {id:50, name:'Azúcar glass',               s:'abejita',  c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:51, name:'Vinagre',                    s:'abejita',  c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:1,warn:3},
+  {id:52, name:'Mango en almíbar',           s:'abejita',  c:'SALSAS Y ADEREZOS',qty:0,unit:'lta',crit:2,warn:5},
+  {id:53, name:'Sal',                        s:'abejita',  c:'SALSAS Y ADEREZOS',qty:0,unit:'kg', crit:2,warn:5},
+  {id:54, name:'Papel alimenticio',          s:'abejita',  c:'SERVICIO',         qty:0,unit:'rll',crit:1,warn:3},
+  {id:55, name:'Charola papel chica',        s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:56, name:'Charola papel mediana',      s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:57, name:'Charola papel grande',       s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:58, name:'Vasitos para salsas',        s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:59, name:'Tapas para salsas',          s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:60, name:'Bolsa mediana clientes',     s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:61, name:'Bolsa grande clientes',      s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:62, name:'Charola unicel grande negra',s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:63, name:'Charola unicel hot-dog',     s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:64, name:'Vasos calpis 16oz',          s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:65, name:'Tapas desechables calpis',   s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:66, name:'Popotes',                    s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:67, name:'Jarabe de fresa',            s:'abejita',  c:'SERVICIO',         qty:0,unit:'pz', crit:2,warn:5},
+  {id:68, name:'Estrellas confitadas',       s:'abejita',  c:'SERVICIO',         qty:0,unit:'pz', crit:2,warn:5},
+  {id:69, name:'Bolsa rollo porción papa',   s:'abejita',  c:'SERVICIO',         qty:0,unit:'rll',crit:1,warn:3},
+  {id:70, name:'Bolsa rollo para bogo',      s:'abejita',  c:'SERVICIO',         qty:0,unit:'rll',crit:1,warn:3},
+  {id:71, name:'Tenedores desechables',      s:'abejita',  c:'SERVICIO',         qty:0,unit:'pqt',crit:2,warn:5},
+  {id:72, name:'Fibra de metal',             s:'abejita',  c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:3},
+  {id:73, name:'Bolsas de basura negras',    s:'abejita',  c:'LIMPIEZA',         qty:0,unit:'pqt',crit:1,warn:3},
+  {id:74, name:'Trapeador',                  s:'abejita',  c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:2},
+  {id:75, name:'Escoba',                     s:'abejita',  c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:2},
+  {id:76, name:'Recogedor',                  s:'abejita',  c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:2},
+  {id:77, name:'Cubeta',                     s:'abejita',  c:'LIMPIEZA',         qty:0,unit:'pz', crit:1,warn:2},
+  {id:78, name:'Pechuga de pollo',           s:'carnemart',c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:79, name:'Mostaza',                    s:'carnemart',c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:80, name:'Queso parmesano',            s:'carnemart',c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:81, name:'BBQ',                        s:'carnemart',c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:82, name:'Chorizo argentino',          s:'alemana',  c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:83, name:'Bistec marinado',            s:'alemana',  c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:84, name:'Chorizo rojo',               s:'echeveste',c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:85, name:'Panko',                      s:'toyo',     c:'COCINA',           qty:0,unit:'kg', crit:1,warn:3},
+  {id:86, name:'Harina de arroz glutinoso',  s:'toyo',     c:'COCINA',           qty:0,unit:'kg', crit:1,warn:3},
+  {id:87, name:'Curri en polvo',             s:'toyo',     c:'COCINA',           qty:0,unit:'pz', crit:1,warn:3},
+  {id:88, name:'Calpis 1L',                  s:'toyo',     c:'BEBIDAS',          qty:0,unit:'pz', crit:2,warn:5},
+  {id:89, name:'Takis azules',               s:'central',  c:'COCINA',           qty:0,unit:'blt',crit:1,warn:3},
+  {id:90, name:'Chiles habaneros',           s:'mercado',  c:'SALSAS Y ADEREZOS',qty:0,unit:'kg', crit:1,warn:3},
+  {id:91, name:'Chile de árbol seco',        s:'mercado',  c:'SALSAS Y ADEREZOS',qty:0,unit:'kg', crit:1,warn:3},
+  {id:92, name:'Cabezas de ajo',             s:'mercado',  c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:93, name:'Chile serrano',              s:'mercado',  c:'SALSAS Y ADEREZOS',qty:0,unit:'kg', crit:1,warn:3},
+  {id:94, name:'Coca Cola 600ml',            s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:5,warn:12},
+  {id:95, name:'Coca Cola 400ml',            s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:5,warn:12},
+  {id:96, name:'Coca Cola vidrio 355ml',     s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:97, name:'Coca Cola sin azúcar 600ml', s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:98, name:'Fuze Tea durazno 600ml',     s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:99, name:'Fuze Tea limón 600ml',       s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:100,name:'Jugo del Valle durazno',     s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:101,name:'Jugo del Valle mango',       s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:102,name:'Sprite 600ml',               s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:103,name:'Fanta 600ml',                s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:104,name:'Fresca 600ml',               s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:105,name:'Mundet 600ml',               s:'femsa',    c:'BEBIDAS',          qty:0,unit:'pz', crit:3,warn:8},
+  {id:106,name:'Pulpa de fresa',             s:'pulpamia', c:'BEBIDAS',          qty:0,unit:'kg', crit:1,warn:3},
+  {id:107,name:'Pulpa de kiwi',              s:'pulpamia', c:'BEBIDAS',          qty:0,unit:'kg', crit:1,warn:3},
+  {id:108,name:'Pulpa de mango',             s:'pulpamia', c:'BEBIDAS',          qty:0,unit:'kg', crit:1,warn:3},
+  {id:109,name:'Pulpa mix de moras',         s:'pulpamia', c:'BEBIDAS',          qty:0,unit:'kg', crit:1,warn:3},
+  {id:110,name:'Pulpa maracuyá',             s:'pulpamia', c:'BEBIDAS',          qty:0,unit:'kg', crit:1,warn:3},
+  {id:111,name:'Garrafón 20L',               s:'seiko',    c:'BEBIDAS',          qty:0,unit:'pz', crit:1,warn:3},
+  {id:112,name:'Cajas bogos',                s:'pantoja',  c:'SERVICIO',         qty:0,unit:'pz', crit:2,warn:5},
+  {id:113,name:'Vasos mágicos',              s:'mercadol', c:'SERVICIO',         qty:0,unit:'pz', crit:5,warn:10},
+  {id:114,name:'Rollo impresora térmica 8mm',s:'mercadol', c:'SERVICIO',         qty:0,unit:'rll',crit:1,warn:3},
+  {id:115,name:'Gas',                        s:'noel',     c:'COCINA',           qty:0,unit:'pz', crit:1,warn:2},
+  {id:116,name:'Papa 1/4 corte delgada',     s:'mix1',     c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:117,name:'Papa 3/4 corte grueso',      s:'mix1',     c:'COCINA',           qty:0,unit:'kg', crit:2,warn:5},
+  {id:118,name:'Salsa RedHot',               s:'mix1',     c:'SALSAS Y ADEREZOS',qty:0,unit:'pz', crit:2,warn:5},
+  {id:119,name:'Aceite 20L',                 s:'mix2',     c:'COCINA',           qty:0,unit:'lt', crit:1,warn:2},
+  {id:120,name:'Puré de papa 4 quesos',      s:'mix3',     c:'COCINA',           qty:0,unit:'pz', crit:2,warn:5},
+  {id:121,name:'Leche',                      s:'mix3',     c:'SALSAS Y ADEREZOS',qty:0,unit:'lt', crit:1,warn:3},
+  ];
+}
+
+// ═══ STATE
+let products = [];
+let activeCat = 'all';
+let editName = null;
+let nextId = 300;
+
+function save() { localStorage.setItem('bogos_v2', JSON.stringify(products)); }
+function load() {
+  try {
+    const d = localStorage.getItem('bogos_v2');
+    if (d) products = JSON.parse(d);
+    else products = defaultProducts();
+  } catch(e) { products = defaultProducts(); }
+  nextId = Math.max(300, ...products.map(p=>p.id)) + 1;
+}
+
+// ═══ STATUS
+function status(p) {
+  if (p.qty === 0) return 'empty';
+  if (p.qty <= p.crit) return 'crit';
+  if (p.qty <= p.warn) return 'warn';
+  return 'ok';
+}
+
+// ═══ STATS
+function renderStats() {
+  const c = products.filter(p=>status(p)==='crit').length;
+  const w = products.filter(p=>status(p)==='warn').length;
+  const g = products.filter(p=>status(p)==='ok').length;
+  const e = products.filter(p=>status(p)==='empty').length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-n">${products.length}</div><div class="stat-l">Total</div></div>
+    <div class="stat"><div class="stat-n c">${c+e}</div><div class="stat-l">🔴 Crítico</div></div>
+    <div class="stat"><div class="stat-n w">${w}</div><div class="stat-l">🟡 Bajo</div></div>
+    <div class="stat"><div class="stat-n g">${g}</div><div class="stat-l">🟢 OK</div></div>
+    <div class="stat"><div class="stat-n e">${e}</div><div class="stat-l">⚫ Sin stock</div></div>
+  `;
+  const urg = c + w + e;
+  const bar = document.getElementById('exportBar');
+  document.getElementById('urgCount').textContent = urg;
+  bar.style.display = urg > 0 ? 'flex' : 'none';
+}
+
+// ═══ TOOLBAR
+function renderToolbar() {
+  const cats = ['all','COCINA','SALSAS Y ADEREZOS','BEBIDAS','SERVICIO','LIMPIEZA'];
+  const labels = {all:'Todos','COCINA':'🍳 Cocina','SALSAS Y ADEREZOS':'🧂 Salsas','BEBIDAS':'🥤 Bebidas','SERVICIO':'📦 Servicio','LIMPIEZA':'🧹 Limpieza'};
+  document.getElementById('toolbar').innerHTML = cats.map(c =>
+    `<div class="chip ${activeCat===c?'on':''}" onclick="setCat('${c}')">${labels[c]}</div>`
+  ).join('');
+}
+function setCat(c) { activeCat = c; renderToolbar(); renderMain(); }
+
+// ═══ MAIN RENDER
+function render() { renderStats(); renderToolbar(); renderMain(); }
+
+function renderMain() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let filtered = products.filter(p => {
+    if (q && !p.name.toLowerCase().includes(q)) return false;
+    if (activeCat !== 'all' && p.c !== activeCat) return false;
+    return true;
+  });
+
+  const main = document.getElementById('main');
+  if (!filtered.length) {
+    main.innerHTML = `<div class="empty">— Sin resultados —</div>`;
+    return;
+  }
+
+  // Group by supplier
+  const groups = {};
+  filtered.forEach(p => {
+    if (!groups[p.s]) groups[p.s] = {};
+    if (!groups[p.s][p.c]) groups[p.s][p.c] = [];
+    groups[p.s][p.c].push(p);
+  });
+
+  let html = '';
+  SUPPLIERS.forEach(sup => {
+    if (!groups[sup.id]) return;
+    const cats = groups[sup.id];
+    const all = Object.values(cats).flat();
+    const cCount = all.filter(p=>['crit','empty'].includes(status(p))).length;
+    const wCount = all.filter(p=>status(p)==='warn').length;
+    const urgBadges =
+      (cCount ? `<span class="badge badge-crit">⚠ ${cCount} crítico${cCount>1?'s':''}</span>` : '') +
+      (wCount ? `<span class="badge badge-warn">▲ ${wCount} bajo${wCount>1?'s':''}</span>` : '');
+
+    html += `<div class="sg" id="sg_${sup.id}">
+      <div class="sg-head" onclick="toggleSG('${sup.id}')">
+        <span class="sg-emoji">${sup.emoji}</span>
+        <span class="sg-name">${sup.name}</span>
+        <span class="sg-meta">${urgBadges}</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${all.length} productos</span>
+        <span class="sg-chevron">▾</span>
+      </div>
+      <div class="sg-body">`;
+
+    Object.entries(cats).forEach(([cat, prods]) => {
+      html += `<div class="cat-label">${cat}</div>`;
+      prods.forEach(p => {
+        const st = status(p);
+        const dotCls = {ok:'d-ok',warn:'d-warn',crit:'d-crit',empty:'d-empty'}[st];
+        const rowCls = {ok:'hl-ok',warn:'hl-warn',crit:'hl-crit',empty:'hl-empty'}[st];
+        const isEd = editName === p.id;
+        html += `<div class="prow ${rowCls}" id="pr_${p.id}">
+          <div class="dot ${dotCls}"></div>
+          <div class="pname" ondblclick="startEdit(${p.id})">
+            ${isEd
+              ? `<input class="pname-input" id="ni_${p.id}" value="${esc(p.name)}" onblur="saveEdit(${p.id})" onkeydown="nameKey(event,${p.id})">`
+              : `<span title="Doble clic para renombrar">${esc(p.name)}</span>`}
+          </div>
+          <div class="thresh-wrap" title="Umbrales del semáforo para este producto">
+            <div class="thresh-row">
+              <span class="thresh-lbl" style="color:var(--crit)">🔴</span>
+              <input class="thresh-input t-crit" type="number" min="0" value="${p.crit}"
+                title="Stock crítico: ≤ este número activa rojo"
+                onchange="setThresh(${p.id},'crit',this.value)"
+                onblur="setThresh(${p.id},'crit',this.value)">
+            </div>
+            <div class="thresh-row">
+              <span class="thresh-lbl" style="color:var(--warn)">🟡</span>
+              <input class="thresh-input t-warn" type="number" min="0" value="${p.warn}"
+                title="Stock bajo: ≤ este número activa amarillo"
+                onchange="setThresh(${p.id},'warn',this.value)"
+                onblur="setThresh(${p.id},'warn',this.value)">
+            </div>
+          </div>
+          <div class="qty-wrap">
+            <button class="qbtn" onclick="chQty(${p.id},-1)">−</button>
+            <input class="qinput" type="number" min="0" value="${p.qty}"
+              onchange="setQty(${p.id},this.value)" onblur="setQty(${p.id},this.value)">
+            <select class="usel" onchange="setUnit(${p.id},this.value)">${unitOpts(p.unit)}</select>
+            <button class="qbtn" onclick="chQty(${p.id},1)">+</button>
+            <button class="del-btn" onclick="del(${p.id})" title="Eliminar">✕</button>
+          </div>
+        </div>`;
+      });
+    });
+
+    html += `</div></div>`;
+  });
+
+  main.innerHTML = html;
+  if (editName) {
+    const inp = document.getElementById(`ni_${editName}`);
+    if (inp) { inp.focus(); inp.select(); }
+  }
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+const UNITS = ['pz','kg','lt','cja','blt','pqt','lta','rll'];
+function unitOpts(cur) { return UNITS.map(u=>`<option${u===cur?' selected':''}>${u}</option>`).join(''); }
+
+function toggleSG(id) { document.getElementById('sg_'+id)?.classList.toggle('closed'); }
+
+// ═══ ACTIONS
+function chQty(id, d) {
+  const p = products.find(x=>x.id===id);
+  if (!p) return;
+  p.qty = Math.max(0, p.qty + d);
+  save(); render();
+}
+function setQty(id, v) {
+  const p = products.find(x=>x.id===id);
+  if (!p) return;
+  const n = parseInt(v);
+  p.qty = isNaN(n) ? 0 : Math.max(0, n);
+  save(); render();
+}
+function setUnit(id, v) {
+  const p = products.find(x=>x.id===id);
+  if (p) { p.unit = v; save(); }
+}
+function setThresh(id, field, v) {
+  const p = products.find(x=>x.id===id);
+  if (!p) return;
+  const n = parseInt(v);
+  if (isNaN(n) || n < 0) return;
+  p[field] = n;
+  // ensure crit <= warn
+  if (field === 'crit' && p.crit > p.warn) p.warn = p.crit;
+  if (field === 'warn' && p.warn < p.crit) p.crit = p.warn;
+  save(); render();
+}
+function del(id) {
+  products = products.filter(x=>x.id!==id);
+  save(); render(); toast('Eliminado');
+}
+function startEdit(id) { editName = id; renderMain(); }
+function saveEdit(id) {
+  const inp = document.getElementById(`ni_${id}`);
+  if (!inp) return;
+  const p = products.find(x=>x.id===id);
+  if (p) { p.name = inp.value.trim() || p.name; save(); }
+  editName = null; render();
+}
+function nameKey(e, id) {
+  if (e.key==='Enter') saveEdit(id);
+  if (e.key==='Escape') { editName=null; renderMain(); }
+}
+
+// ═══ ADD MODAL
+function openAdd() {
+  const sel = document.getElementById('nSupplier');
+  sel.innerHTML = SUPPLIERS.map(s=>`<option value="${s.id}">${s.emoji} ${s.name}</option>`).join('');
+  document.getElementById('addOverlay').classList.add('open');
+  document.getElementById('nName').focus();
+}
+function closeAdd() { document.getElementById('addOverlay').classList.remove('open'); }
+function addProduct() {
+  const name = document.getElementById('nName').value.trim();
+  const sup  = document.getElementById('nSupplier').value;
+  const cat  = document.getElementById('nCat').value;
+  const qty  = parseInt(document.getElementById('nQty').value) || 0;
+  const unit = document.getElementById('nUnit').value;
+  const crit = parseInt(document.getElementById('nCrit').value) || 2;
+  const warn = parseInt(document.getElementById('nWarn').value) || 5;
+  if (!name) { document.getElementById('nName').focus(); return; }
+  products.push({ id: nextId++, name, s: sup, c: cat, qty, unit, crit: Math.min(crit,warn), warn: Math.max(crit,warn) });
+  save(); closeAdd(); render(); toast(`"${name}" agregado`);
+  ['nName','nQty'].forEach(x=>document.getElementById(x).value='');
+}
+
+// ═══ CSV MODAL
+function getUrgent() {
+  return products.filter(p => ['crit','warn','empty'].includes(status(p)));
+}
+
+function openCSVModal() {
+  const urgent = getUrgent();
+  const preview = document.getElementById('csvPreview');
+
+  if (!urgent.length) {
+    preview.innerHTML = `<span style="color:var(--ok)">✓ Sin productos urgentes — todo OK</span>`;
+    document.getElementById('csvOverlay').classList.add('open');
+    return;
+  }
+
+  // Group by supplier
+  const groups = {};
+  urgent.forEach(p => {
+    if (!groups[p.s]) groups[p.s] = [];
+    groups[p.s].push(p);
+  });
+
+  let html = '';
+  SUPPLIERS.forEach(sup => {
+    if (!groups[sup.id]) return;
+    html += `<div class="csv-sup-head">${sup.emoji} ${sup.name}</div>`;
+    groups[sup.id].forEach(p => {
+      const st = status(p);
+      const cls = st === 'crit' || st === 'empty' ? 'csv-row-crit' : 'csv-row-warn';
+      const flag = st === 'crit' || st === 'empty' ? '🔴' : '🟡';
+      html += `<div class="${cls}">&nbsp;&nbsp;${flag} ${esc(p.name)} — Stock: ${p.qty} ${p.unit} (umbral: ≤${st==='crit'||st==='empty'?p.crit:p.warn})</div>`;
+    });
+  });
+
+  preview.innerHTML = html;
+  document.getElementById('csvOverlay').classList.add('open');
+}
+
+function closeCSV() { document.getElementById('csvOverlay').classList.remove('open'); }
+
+function downloadCSV() {
+  const urgent = getUrgent();
+  if (!urgent.length) { toast('Sin urgentes — nada que exportar'); return; }
+
+  const date = new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const rows = [
+    [`LISTA DE COMPRAS MR. BOGOS — ${date}`],
+    [],
+    ['PROVEEDOR','PRODUCTO','CATEGORÍA','STOCK ACTUAL','UNIDAD','ESTADO','UMBRAL CRÍTICO','UMBRAL BAJO'],
+  ];
+
+  const groups = {};
+  urgent.forEach(p => {
+    if (!groups[p.s]) groups[p.s] = [];
+    groups[p.s].push(p);
+  });
+
+  SUPPLIERS.forEach(sup => {
+    if (!groups[sup.id]) return;
+    rows.push([]);
+    rows.push([`=== ${sup.emoji} ${sup.name} ===`]);
+    groups[sup.id].forEach(p => {
+      const st = status(p);
+      const stLabel = {crit:'🔴 CRÍTICO', warn:'🟡 BAJO', empty:'⚫ SIN STOCK'}[st] || '';
+      rows.push([
+        sup.name, p.name, p.c, p.qty, p.unit, stLabel, p.crit, p.warn
+      ]);
+    });
+  });
+
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  const fn = `compras_bogos_${new Date().toISOString().slice(0,10)}.csv`;
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = fn;
+  a.click();
+  toast(`✓ ${fn} descargado`);
+}
+
+// ═══ TOAST
+let _tt;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+// ═══ INIT
+document.getElementById('addOverlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeAdd(); });
+document.getElementById('csvOverlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeCSV(); });
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { closeAdd(); closeCSV(); }
+  if ((e.ctrlKey||e.metaKey) && e.key==='k') { e.preventDefault(); document.getElementById('search').focus(); }
+});
+
+load();
+render();
+</script>
+</body>
+</html>
